@@ -14,13 +14,13 @@ CFLAGS=-std=c11 -ffreestanding -nostartfiles -Wall -Wpedantic -Werror		\
        $(DEFINES)
 LDFLAGS=-T ./rosco_m68k_translator.ld -Map=$(MAP)
 ASFLAGS=-Felf -m$(CPU) -quiet $(DEFINES) -align
-CC=m68k-elf-rosco-gcc
-LD=m68k-elf-rosco-ld
-AS=vasmm68k_mot
-OBJCOPY=m68k-elf-rosco-objcopy
-OBJDUMP=m68k-elf-rosco-objdump
-SIZE=m68k-elf-rosco-size
-NM=m68k-elf-rosco-nm
+CC=m68k-linux-gnu-gcc
+LD=m68k-linux-gnu-ld
+AS=vasm
+OBJCOPY=m68k-linux-gnu-objcopy
+OBJDUMP=m68k-linux-gnu-objdump
+SIZE=m68k-linux-gnu-size
+NM=m68k-linux-gnu-nm
 RM=rm -f
 
 # Output config
