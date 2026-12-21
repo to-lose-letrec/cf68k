@@ -110,13 +110,13 @@ system cannot be storage-free.
 - **STO-1** `[decided]` The kernel shall read source blocks from storage.
 - **STO-2** `[decided]` The kernel shall write changed blocks back to storage.
 - **STO-3** `[decided]` The storage medium shall be an SD card.
-- **STO-4** `[proposed]` The SD card shall be reached through VERA's SPI
+- **STO-4** `[decided]` The SD card shall be reached through VERA's SPI
   port.
 - **STO-5** `[fact]` VERA's SPI registers are 30 and 31, at `$F8003C` and
   `$F8003E` under VERA-1.
 - **STO-6** `[fact]` The X16 emulator has an emulation of that SPI port and
   of an SD card behind it (`vera_spi.c`, `sdcard.c`).
-- **STO-7** `[fact]` The rosco firmware has a second route: SPI bit-banged
+- **STO-7** `[fact]` The rosco firmware has a second route, not used here: SPI bit-banged
   through the serial chip's general-purpose pins.
 - **STO-8** `[decided]` The emulator shall present an SD card backed by a
   host image file.
@@ -294,8 +294,7 @@ From the official revision 4 board files.
 - **OPEN-2** What a read of the odd byte returns during a word access to the
   VERA slot (emulator and hardware).
 - **OPEN-3** Bus timing against the 68010 datasheet. Decides GLUE-10.
-- **OPEN-4** Which SPI route the SD card uses: VERA's port (STO-4) or the
-  rosco's bit-banged one (STO-7).
+- **OPEN-4** Closed: the SD card uses VERA's SPI port (STO-4).
 - **OPEN-5** Whether the kernel owns the reset vector or loads under the rosco
   ROM.
 - **OPEN-6** Whether VERA's interrupt is ever connected. Decides EMU-35 and
