@@ -2,7 +2,7 @@
 
 colorForth on a 68010 with VERA video. Emulator first, hardware later.
 
-As of 2026-12-21.
+As of 2026-12-24.
 
 ## Conventions
 
@@ -11,6 +11,7 @@ As of 2026-12-21.
   don't control.
 - Status tags:
   - `[decided]` agreed
+  - `[provisional]` agreed for now, expected to be revisited
   - `[proposed]` suggested, not yet agreed
   - `[met]` decided and verified in this repository
   - `[fact]` read from a source (schematic, Verilog, code)
@@ -31,7 +32,7 @@ As of 2026-12-21.
   compiler shall be required.
 - **TGT-7** `[decided]` Source tokens shall keep colorForth's 32-bit format
   (4-bit tag, 28-bit packed name).
-- **TGT-8** `[proposed]` The keyboard shall be PS/2.
+- **TGT-8** `[decided]` The keyboard shall be PS/2.
 - **TGT-9** `[decided]` The system shall have block storage; it is not
   optional.
 
@@ -123,7 +124,73 @@ system cannot be storage-free.
 - **STO-9** `[decided]` Blocks written by the guest shall persist in that
   image across emulator runs.
 
-## 5. Emulator
+## 5. Keyboard
+
+### Keys
+
+- **KEY-1** `[fact]` colorForth uses 27 keys: three for each of eight
+  fingers, and three for the right thumb.
+- **KEY-2** `[fact]` The 24 finger keys are the four outer columns of each
+  hand; the two inner index columns are unused.
+- **KEY-3** `[fact]` The original's letter map is `PYFI AOEU QKXD` (left) and
+  `GCRL HTNS BMWV` (right), with J and Z on the punctuation map.
+- **KEY-4** `[decided]` The kernel shall map keys by physical position, from
+  scan codes, through a table.
+- **KEY-5** `[decided]` The letter map shall be derived from Colemak-DH.
+- **KEY-6** `[decided]` Q and Z shall be on the alternate map, not the letter
+  map.
+- **KEY-7** `[provisional]` The letter map shall be:
+
+  | Row | Left hand | Right hand |
+  | --- | --- | --- |
+  | Top | B W F P | L U Y J |
+  | Home | A R S T | N E I O |
+  | Bottom | V X C D | H M G K |
+
+- **KEY-8** `[decided]` Punctuation shall be on the alternate map.
+- **KEY-9** `[decided]` The kernel shall discard key-release codes (`F0` and
+  the byte after it).
+
+### PS/2
+
+- **KEY-10** `[unconfirmed]` A byte arrives as 11 bits (start, eight data,
+  odd parity, stop), clocked by the keyboard at about 10-17 kHz.
+- **KEY-11** `[unconfirmed]` Both lines are open-collector at 5 V.
+- **KEY-12** `[unconfirmed]` Keyboards default to scan code set 2: a press is
+  one byte, a release is `F0` and that byte, and some keys add an `E0`
+  prefix.
+- **KEY-13** `[unconfirmed]` A keyboard waits, buffering keystrokes, while the
+  host holds the clock low.
+- **KEY-14** `[fact]` None of the 27 keys in KEY-1 sends an `E0` prefix.
+
+### Interface
+
+- **KEY-20** `[proposed]` The interface shall be receive-only.
+- **KEY-21** `[proposed]` Hardware shall shift in one scan-code byte and set a
+  ready flag.
+- **KEY-22** `[proposed]` While the flag is set, the interface shall hold the
+  PS/2 clock low.
+- **KEY-23** `[proposed]` Reading the data register shall return the byte,
+  clear the flag and release the clock.
+- **KEY-24** `[proposed]` The flag shall be readable as a status bit.
+- **KEY-25** `[proposed]` The interface shall raise no interrupt.
+- **KEY-26** `[proposed]` The keyboard's slot select shall come from the spare
+  pin of the VERA glue chip.
+- **KEY-27** `[proposed]` The PS/2 clock shall pass through a Schmitt-trigger
+  input.
+- **KEY-28** `[proposed]` The kernel shall poll the keyboard more than once
+  per frame.
+
+### Emulator
+
+- **KEY-30** `[decided]` The emulator shall translate SDL physical key
+  positions to scan code set 2 bytes.
+- **KEY-31** `[decided]` The emulator shall present those bytes through the
+  same registers as the hardware interface.
+- **KEY-32** `[fact]` The X16 emulator's keyboard code produces key numbers
+  for the X16's own controller, not PS/2 bytes, so it is not reusable here.
+
+## 6. Emulator
 
 ### Base
 
@@ -190,7 +257,7 @@ system cannot be storage-free.
 - **EMU-43** `[decided]` Key events shall reach the guest through a keyboard
   device attached at the `handle_keyboard` hook.
 
-## 6. Expansion bus
+## 7. Expansion bus
 
 Facts about the rosco revision 2 board that any card must respect.
 
@@ -204,7 +271,7 @@ Facts about the rosco revision 2 board that any card must respect.
 - **BUS-6** `[fact]` JP3 pins used: 2 VCC, 6 GND, 16 I/O select, 36 RESET,
   57 DTACK.
 
-## 7. VERA module
+## 8. VERA module
 
 From the official revision 4 board files.
 
@@ -233,7 +300,7 @@ From the official revision 4 board files.
 - **MOD-9** `[fact]` The Tindie board has no SD slot, only a header carrying
   the SD signals.
 
-## 8. Breakout board
+## 9. Breakout board
 
 ### Board
 
@@ -277,7 +344,7 @@ From the official revision 4 board files.
   acknowledge.
 - **GLUE-10** `[proposed]` DTACK shall be delayed by one wait state.
 
-## 9. Toolchain
+## 10. Toolchain
 
 - **TOOL-1** `[met]` `vasm` (vasm 2.0f, 68K, Motorola syntax) shall be on
   `PATH`.
@@ -286,9 +353,11 @@ From the official revision 4 board files.
 - **TOOL-4** `[decided]` Hardware work shall add a GAL assembler and a 22V10
   programmer.
 
-## 10. Open questions
+## 11. Open questions
 
-- **OPEN-1** Keyboard interface. Preferred: hardware that shifts in a whole
+- **OPEN-1** Keyboard interface (KEY-20 to KEY-28): the register layout, and
+  whether the receiver is a second 22V10, discrete logic or a
+  microcontroller. Preferred: hardware that shifts in a whole
   PS/2 byte and holds it, so the kernel can poll it and no interrupt logic is
   needed.
 - **OPEN-2** What a read of the odd byte returns during a word access to the
@@ -301,10 +370,34 @@ From the official revision 4 board files.
   needs a second chip (GLUE-9).
 - **OPEN-7** MOD-6, MOD-7 and MOD-8: ask the seller before ordering.
 
-## 11. Sources
+## 12. Where things stand
+
+Done:
+
+- Emulator base imported and building (EMU-1 to EMU-4).
+- VERA emulation proven standalone by a pixel-checked test (EMU-14, EMU-15).
+- This specification.
+
+Not committed: `emu/vera/` (`video.c`, `video.h` and `test/`). The X16 headers
+the test needs are still outside the repository (EMU-13).
+
+Next, in rough order:
+
+1. Bring the stand-in headers and stubs into the repository (EMU-12, EMU-13)
+   and commit `emu/vera/`.
+2. Settle the keyboard interface (OPEN-1; KEY-20 to KEY-28).
+3. Wire VERA into the emulator (EMU-20 to EMU-42).
+4. Add the SD card behind VERA's SPI port (STO-4, STO-8, STO-9).
+5. Start the kernel: reset vector, VERA setup, font upload, text output.
+
+Not ordered: confirm the Tindie board's details (OPEN-7) before buying.
+
+## 13. Sources
 
 | Path | Used for |
 | --- | --- |
 | `~/src/rosco_m68k` | MAP, BUS; STO-7; r68k |
 | `~/src/x16-emulator` | `video.c`; VERA-10 to VERA-31; STO-5, STO-6 |
 | `~/src/vera-module` | MOD-1 to MOD-5; VERA-30, VERA-31 |
+| colorforth.github.io | KEY-1, KEY-2 |
+| `COLOR.ASM` (copy in `aiju/jsColorForth`, `orig/`) | KEY-3 |
